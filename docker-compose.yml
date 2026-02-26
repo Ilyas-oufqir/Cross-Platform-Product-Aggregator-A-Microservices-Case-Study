@@ -1,0 +1,65 @@
+services:
+  mongo:
+    image: mongo:7
+    restart: unless-stopped
+    environment:
+      MONGO_INITDB_DATABASE: aggregator
+    ports:
+      - "27017:27017"
+    volumes:
+      - mongo_data:/data/db
+    networks:
+      - backend
+
+  redis:
+    image: redis:7
+    restart: unless-stopped
+    ports:
+      - "6379:6379"
+    volumes:
+      - redis_data:/data
+    networks:
+      - backend
+
+  python-service:
+    build: ./python-service
+    restart: unless-stopped
+    env_file:
+      - ./python-service/.env
+    depends_on:
+      - redis
+    ports:
+      - "8000:8000"
+    networks:
+      - backend
+
+  node-service:
+    build: ./node-service
+    restart: unless-stopped
+    env_file:
+      - ./node-service/.env
+    depends_on:
+      - mongo
+      - python-service
+    ports:
+      - "8080:8080"
+    networks:
+      - backend
+
+  frontend:
+    build: ./frontend
+    restart: unless-stopped
+    env_file:
+      - ./frontend/.env
+    depends_on:
+      - node-service
+    ports:
+      - "3000:3000"
+
+volumes:
+  mongo_data:
+  redis_data:
+
+networks:
+  backend:
+    driver: bridge
